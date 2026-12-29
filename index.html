@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>BODYSHOT: your camera is your player</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<dialog id="popup">
+  <h2>🎧 Best experience with AirPods</h2>
+  <p>Put them in and turn your volume up. The tracker beeps in the ear on the side your rival is.</p>
+  <p class="fine">Keep one ear free if you need to hear what's around you.</p>
+  <form method="dialog"><button>Let's play</button></form>
+</dialog>
+
+<section id="lobby">
+  <h1>BODY<span>SHOT</span></h1>
+  <p>Your camera is your player. Move your real body to dodge.</p>
+  <input id="name" maxlength="12" placeholder="Your name">
+  <fieldset>
+    <label><input type="radio" name="mode" value="duel" checked> <b>Duel</b><small>Play from anywhere. Tap your rival on screen.</small></label>
+    <label><input type="radio" name="mode" value="tag"> <b>Laser Tag</b><small>Same place, two phones. Aim the back camera and fire.</small></label>
+  </fieldset>
+  <button id="host">Create room</button>
+  <div class="row"><input id="code" maxlength="5" placeholder="CODE"><button id="join">Join</button></div>
+  <button id="practice" class="ghost">Practice solo</button>
+  <p id="status" role="status"></p>
+  <p class="fine">Play somewhere clear of traffic and stairs. Only play with people who've agreed to be on camera.</p>
+</section>
+
+<section id="game" hidden>
+  <div id="stage">
+    <video id="main" autoplay playsinline muted></video>
+    <video id="pip" autoplay playsinline muted></video>
+    <canvas id="fx"></canvas>
+  </div>
+  <svg id="gun" viewBox="0 0 200 220" aria-hidden="true">
+    <path fill="#c98e6b" d="M92 150q40-22 66 6l30 64H104z"/>
+    <path fill="#2b303b" d="M96 118l44-10 26 82-44 14z"/>
+    <path fill="#454c5c" d="M40 20l30-10 86 108-48 30z"/>
+    <path fill="#222631" d="M40 20l14 30 54 98 10-20z"/>
+    <path fill="#ff3d5a" d="M66 26l8-3 62 78-8 5z"/>
+    <path fill="#111" d="M42 17l24-9 6 8-26 12z"/>
+    <path id="muzzle" fill="#ffd24a" d="M50 18L14 20l24-12L22-18l28 16 8-28 6 30 30-10-22 22z"/>
+  </svg>
+  <div id="flash"></div>
+  <div id="rotate"><b>⟳</b>Turn your phone sideways</div>
+  <div id="hud">
+    <div class="bar"><label id="myName">You</label><i><b id="myHp"></b></i></div>
+    <div class="bar them"><label id="theirName">Rival</label><i><b id="theirHp"></b></i></div>
+  </div>
+  <div id="score"></div>
+  <div id="banner"></div>
+  <button id="quit" class="ghost">Quit</button>
+  <div id="controls">
+    <div id="extras">
+      <button id="grenade" class="ghost">💣 <span></span></button>
+      <button id="tnt" class="ghost">🧨 <span></span></button>
+      <button id="reload" class="ghost">⟳ <span id="ammo">6</span></button>
+    </div>
+    <button id="fire">FIRE</button>
+  </div>
+  <button id="rematch" hidden>Rematch</button>
+</section>
+<script type="module" src="app.js"></script>
+</body>
+</html>

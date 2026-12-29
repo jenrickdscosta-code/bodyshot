@@ -1,0 +1,15 @@
+# BODYSHOT
+
+Run on this computer:
+
+    python3 -m http.server 8000
+
+Open http://localhost:8000. "Practice solo" lets you shoot yourself to check tracking.
+
+Phones and friends need an **https** address (browsers block the camera otherwise).
+These are static files, so any static host works (Netlify, Cloudflare Pages, GitHub Pages).
+
+Pairing uses the free public PeerJS server. Some mobile or office networks block direct
+video; a TURN server would be needed for those.
+
+`e2e.mjs` is a two-browser test (needs Playwright and a fake camera file).
