@@ -24,6 +24,6 @@ Core tech (built): room-code pairing, live video, on-device body tracking, head/
 ## Limits to design around
 - One camera can't judge depth well, so reward left/right movement and ducking.
 - Network lag: the shooter decides a hit from what they see, so dodges can feel late.
-- Laser Tag counts **any** person under the crosshair as your rival. Fine for 2 players alone, not for crowds.
+- Laser Tag matches each player's selfie face on-device so bystanders are ignored. Players whose faces are turned away or hidden in low light won't lock until their face is visible (a lock holds briefly for ~1.8s after they turn).
 - The game trusts both players' browsers, so it can be cheated. Fine with friends; ranked play needs a server.
 - Use phones, never realistic toy guns in public. Get consent before filming, and don't allow strangers to match on video without reporting and age controls.

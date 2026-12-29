@@ -16,9 +16,21 @@ for (const mode of ['duel', 'tag']) {
   const host = await open(), guest = await open();
   await host.check(`[value=${mode}]`);
   await host.click('#host');
-  await host.waitForFunction(() => /Room code/.test(document.querySelector('#status').textContent), null, { timeout: 60000 });
-  await guest.fill('#code', (await host.textContent('#status')).match(/code: (\w{5})/)[1]);
-  await guest.click('#join');
+  if (mode === 'tag') {
+    await host.waitForSelector('#selfieCode', { state: 'visible', timeout: 60000 });
+    await guest.fill('#code', (await host.textContent('#roomCode')).trim());
+    await guest.click('#join');
+    await guest.waitForSelector('#selfie', { state: 'visible', timeout: 60000 });
+    for (const p of [host, guest]) {
+      await p.click('#takeSelfie');
+      await p.waitForSelector('#selfieConfirmBtns', { state: 'visible', timeout: 30000 });
+      await p.click('#useSelfie');
+    }
+  } else {
+    await host.waitForFunction(() => /Room code/.test(document.querySelector('#status').textContent), null, { timeout: 60000 });
+    await guest.fill('#code', (await host.textContent('#status')).match(/code: (\w{5})/)[1]);
+    await guest.click('#join');
+  }
   for (const p of [host, guest]) await p.waitForSelector('#game', { state: 'visible', timeout: 90000 });
   await host.waitForTimeout(mode === 'tag' ? 11000 : 4500);
   if (mode === 'duel') await host.mouse.click(422, 195); else await host.click('#fire');

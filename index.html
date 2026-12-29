@@ -30,6 +30,33 @@
   <p class="fine">Play somewhere clear of traffic and stairs. Only play with people who've agreed to be on camera.</p>
 </section>
 
+<section id="selfie" hidden>
+  <div class="selfie-cam">
+    <video id="selfieVideo" autoplay playsinline muted class="mirror"></video>
+    <img id="selfieShot" alt="Your selfie" hidden>
+    <div id="selfieGuide" aria-hidden="true"></div>
+  </div>
+  <div class="selfie-panel">
+    <div id="selfieCode" hidden>Room code: <b id="roomCode"></b></div>
+    <h2>Take your selfie</h2>
+    <p>So your rival's phone only targets you — not anyone else in the house.</p>
+    <p id="selfieStatus" role="status">Look straight at the camera in good light.</p>
+    <div id="selfieLiveBtns" class="selfie-btns">
+      <button id="takeSelfie">Take selfie</button>
+    </div>
+    <div id="selfieConfirmBtns" class="selfie-btns" hidden>
+      <button id="retakeSelfie" class="ghost">Retake</button>
+      <button id="useSelfie">Use selfie</button>
+    </div>
+    <div id="selfieWait" hidden>
+      <img id="myThumb" alt="Your confirmed selfie">
+      <span id="selfieWaitText">Waiting for your rival's selfie…</span>
+      <button id="changeSelfie" class="ghost">Retake</button>
+    </div>
+    <button id="selfieCancel" class="ghost">Cancel</button>
+  </div>
+</section>
+
 <section id="game" hidden>
   <div id="stage">
     <video id="main" autoplay playsinline muted></video>
@@ -49,7 +76,7 @@
   <div id="rotate"><b>⟳</b>Turn your phone sideways</div>
   <div id="hud">
     <div class="bar"><label id="myName">You</label><i><b id="myHp"></b></i></div>
-    <div class="bar them"><label id="theirName">Rival</label><i><b id="theirHp"></b></i></div>
+    <div class="bar them"><label><img id="theirFace" alt="" hidden><span id="theirName">Rival</span></label><i><b id="theirHp"></b></i></div>
   </div>
   <div id="score"></div>
   <div id="banner"></div>
