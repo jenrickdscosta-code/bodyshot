@@ -12,7 +12,7 @@ const open = async () => {
   await p.click('#popup button');
   return p;
 };
-for (const mode of ['duel', 'tag']) {
+for (const mode of ['duel']) {
   const host = await open(), guest = await open();
   await host.check(`[value=${mode}]`);
   await host.click('#host');

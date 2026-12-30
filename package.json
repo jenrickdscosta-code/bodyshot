@@ -1,0 +1,9 @@
+{
+  "name": "bodyshot",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server/server.js", "test": "node --test server/" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}
