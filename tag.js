@@ -31,6 +31,13 @@ const flash = color => { $('flash').style.background = color; animate($('flash')
 
 $('popup').showModal();
 
+// The Android app can't print, and opening the marker sheet there would leave the lobby.
+if (/; wv\)/.test(navigator.userAgent)) {
+  const note = document.createElement('p');
+  note.textContent = 'To print the markers, open jenrickdscosta-code.github.io/bodyshot/markers.html on a computer.';
+  document.querySelector('a[href="markers.html"]').replaceWith(note);
+}
+
 // ---------- camera and lobby ----------
 
 async function prepare() {
