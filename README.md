@@ -15,3 +15,8 @@ Pairing uses the free public PeerJS server. Some mobile or office networks block
 video; a TURN server would be needed for those.
 
 `e2e.mjs` is a two-browser test (needs Playwright and a fake camera file).
+
+## Android app
+
+Download `bodyshot.apk` from the repo's Releases page. It shows the live site full screen,
+so game updates arrive without reinstalling. Rebuild with `android/build.sh`.
