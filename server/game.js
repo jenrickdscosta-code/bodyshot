@@ -3,7 +3,7 @@
 import { randomInt } from 'node:crypto';
 import { DAMAGE } from '../hit.js';
 
-export const MAX_PLAYERS = 8; // one printed marker each
+export const MAX_PLAYERS = 8;
 export const TEAMS = ['red', 'blue'];
 const MAG = 6, FIRE_GAP = 300, RELOAD = 1500;
 export const BOMBS = { grenade: { count: 2, fuse: 2000 }, tnt: { count: 1, fuse: 5000 } };
@@ -27,10 +27,8 @@ export class Room {
     const base = String(name ?? '').trim().slice(0, 12) || 'Player';
     let unique = base;
     for (let n = 2; all.some(p => p.name === unique); n++) unique = `${base} ${n}`;
-    let marker = 0;
-    while (all.some(p => p.marker === marker)) marker++;
     const count = t => all.filter(p => p.team === t).length;
-    const p = { id: this.nextId++, name: unique, marker, team: count('blue') < count('red') ? 'blue' : 'red', send, connected: true };
+    const p = { id: this.nextId++, name: unique, ready: false, team: count('blue') < count('red') ? 'blue' : 'red', send, connected: true };
     this.reset(p);
     this.players.set(p.id, p);
     this.hostId ??= p.id;
@@ -52,7 +50,7 @@ export class Room {
     this.broadcast({
       t: 'state', phase: this.phase, winner: this.winner, hostId: this.hostId, score: this.score,
       countdown: this.countdown / 1000,
-      players: [...this.players.values()].map(({ id, name, team, marker, hp, connected }) => ({ id, name, team, marker, hp, connected })),
+      players: [...this.players.values()].map(({ id, name, team, ready, hp, connected }) => ({ id, name, team, ready, hp, connected })),
     });
   }
 
@@ -67,6 +65,9 @@ export class Room {
     switch (msg.t) {
       case 'team':
         if (this.phase === 'lobby' && TEAMS.includes(msg.team)) { p.team = msg.team; this.broadcastState(); }
+        break;
+      case 'ready': // this phone has scanned every opponent
+        if (this.phase === 'lobby') { p.ready = msg.ready === true; this.broadcastState(); }
         break;
       case 'start': return this.start(p);
       case 'again':
@@ -87,6 +88,8 @@ export class Room {
     if (p.id !== this.hostId || this.phase !== 'lobby') return;
     const ready = TEAMS.every(t => [...this.players.values()].some(q => q.team === t));
     if (!ready) return p.send({ t: 'error', message: 'Each team needs at least one player.' });
+    const waiting = [...this.players.values()].filter(q => !q.ready).map(q => q.name);
+    if (waiting.length) return p.send({ t: 'error', message: `Still scanning: ${waiting.join(', ')}` });
     for (const q of this.players.values()) { this.reset(q); this.sendSelf(q); }
     this.phase = 'countdown';
     this.broadcastState();

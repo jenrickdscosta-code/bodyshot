@@ -1,18 +1,18 @@
-/* global AR */
 import { hitTest } from './hit.js';
 import { sfx, unlock } from './sound.js';
 import { SERVER } from './config.js';
-import { DICTIONARY, markerSvg } from './markers.js';
+import { describe, identify } from './identify.js';
 
 const $ = id => document.getElementById(id);
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const FUSE = { grenade: 2000, tnt: 5000 };
-const KEEP = 1500; // ms a body stays identified after its marker drops out of sight
+const KEEP = 1500; // ms a body stays identified after its clothes stop matching (turned, blocked)
 
 const video = $('main'), canvas = $('fx');
 const frame = document.createElement('canvas');
-const aruco = new AR.Detector({ dictionaryName: DICTIONARY });
+const samples = new Map(); // player id (or 'nobody') -> clothing descriptions, this phone only
+let scanning = false;
 let detector, ws, me, state = { phase: 'lobby', players: [] };
 let mine = { ammo: 6, reloading: false, left: { grenade: 2, tnt: 1 } };
 let tracked = [], fuses = [], shots = [], countdown, lastShot = 0;
@@ -30,13 +30,6 @@ const animate = (el, name) => { el.classList.remove(name); void el.getBoundingCl
 const flash = color => { $('flash').style.background = color; animate($('flash'), 'go'); };
 
 $('popup').showModal();
-
-// The Android app can't print, and opening the marker sheet there would leave the lobby.
-if (/; wv\)/.test(navigator.userAgent)) {
-  const note = document.createElement('p');
-  note.textContent = 'To print the markers, open jenrickdscosta-code.github.io/bodyshot/markers.html on a computer.';
-  document.querySelector('a[href="markers.html"]').replaceWith(note);
-}
 
 // ---------- camera and lobby ----------
 
@@ -119,9 +112,7 @@ function onState(m) {
   state = m;
   const p = self();
   $('roster').replaceChildren();
-  for (const q of m.players) line($('roster'), q, `${q.team.toUpperCase()} · ${q.name}${q.id === me ? ' (you)' : ''} · marker ${q.marker + 1}`);
-  $('markerName').textContent = `marker ${p.marker + 1}`;
-  if ($('myMarker').dataset.id !== String(p.marker)) { $('myMarker').dataset.id = p.marker; $('myMarker').innerHTML = markerSvg(p.marker); }
+  for (const q of m.players) line($('roster'), q, `${q.team.toUpperCase()} · ${q.name}${q.id === me ? ' (you)' : ''}${q.ready ? ' ✓' : ''}`);
   $('start').hidden = m.hostId !== me;
 
   $('myName').textContent = `${p.name} · ${p.team.toUpperCase()} ${p.hp}`;
@@ -129,8 +120,9 @@ function onState(m) {
   $('others').replaceChildren();
   for (const q of m.players) if (q.id !== me) line($('others'), q, `${q.name} ${q.hp}`);
 
-  $('lobby').hidden = m.phase !== 'lobby';
-  $('game').hidden = m.phase === 'lobby';
+  if (m.phase !== 'lobby') setScanning(false);
+  else { if (scanning) scanButtons(); reportReady(); }
+  showScreen();
   $('again').hidden = !(m.phase === 'over' && m.hostId === me);
   if (m.phase !== before) onPhase(m);
   buttons();
@@ -186,43 +178,90 @@ function onHit({ by, target, zone }) {
   }
 }
 
-// ---------- tracking: bodies from the pose model, names from printed markers ----------
+// ---------- tracking: bodies from the pose model, names from the clothes scanned in the lobby ----------
+
+function showScreen() {
+  const battle = state.phase !== 'lobby' || scanning;
+  $('lobby').hidden = battle;
+  $('game').hidden = !battle;
+}
+
+const opponents = () => state.players.filter(p => p.team !== self().team);
+
+function reportReady() {
+  const ready = opponents().length > 0 && opponents().every(p => samples.has(p.id));
+  if (ready !== self().ready) send({ t: 'ready', ready });
+}
+
+function setScanning(on) {
+  scanning = on;
+  $('game').classList.toggle('scanning', on);
+  if (on) { video.play(); scanButtons(); }
+  if (me !== undefined) showScreen();
+}
+
+let buttonsFor = '';
+function scanButtons() {
+  const list = [...opponents().map(p => [p.id, `This is ${p.name}`]), ['nobody', 'Not playing']];
+  const key = JSON.stringify(list.map(([id, text]) => [id, text, samples.get(id)?.length]));
+  if (key === buttonsFor) return;
+  buttonsFor = key;
+  $('scanButtons').replaceChildren(...list.map(([id, text]) => {
+    const b = document.createElement('button');
+    b.textContent = samples.has(id) ? `${text} ✓${samples.get(id).length}` : text;
+    b.onclick = () => learn(id);
+    return b;
+  }));
+}
+
+function learn(key) {
+  scan();
+  const w = video.videoWidth, h = video.videoHeight;
+  const body = tracked.find(t => hitTest({ x: w/2, y: h/2 }, [t.pose], w, h));
+  if (!body?.look) return $('scanHelp').textContent = 'Put the crosshair on their chest, with shoulders to hips in view.';
+  samples.set(key, [...(samples.get(key) ?? []), body.look].slice(-6));
+  $('scanHelp').textContent = 'Saved. Scan their back too, then tap Done.';
+  sfx.hit();
+  scanButtons();
+  reportReady();
+}
+
+$('openScan').onclick = () => setScanning(true);
+$('scanDone').onclick = () => setScanning(false);
 
 function scan() {
   const w = video.videoWidth, h = video.videoHeight;
-  if (!detector || !w) return { markers: [] };
-  const k = Math.min(1, 960 / w);
+  if (!detector || !w) return {};
+  const k = Math.min(1, 640 / w);
   frame.width = w * k; frame.height = h * k;
   const g = frame.getContext('2d', { willReadFrequently: true });
   g.drawImage(video, 0, 0, frame.width, frame.height);
-  const markers = aruco.detect(g.getImageData(0, 0, frame.width, frame.height)).map(m => {
-    const corners = m.corners.map(c => ({ x: c.x / k, y: c.y / k }));
-    const x = corners.reduce((a, c) => a + c.x, 0) / 4, y = corners.reduce((a, c) => a + c.y, 0) / 4;
-    return { player: state.players.find(p => p.marker === m.id), x, y, r: Math.hypot(corners[0].x - x, corners[0].y - y) };
-  }).filter(m => m.player && m.player.id !== me);
+  const image = g.getImageData(0, 0, frame.width, frame.height);
 
   const now = performance.now();
   const old = tracked;
-  const taken = new Set();
-  tracked = detector.detectForVideo(video, now).landmarks.map(pose => {
+  tracked = detector.detectForVideo(frame, now).landmarks.map(pose => {
     const x = (pose[11].x + pose[12].x) / 2 * w, y = (pose[11].y + pose[12].y) / 2 * h;
     const width = Math.hypot((pose[11].x - pose[12].x) * w, (pose[11].y - pose[12].y) * h);
-    const marker = markers.find(m => !taken.has(m) && hitTest(m, [pose], w, h) === 'body');
-    if (marker) taken.add(marker);
-    return { pose, x, y, width, id: marker?.player.id, seen: marker ? now : 0 };
+    return { pose, x, y, width, look: describe(image, pose), seen: 0 };
   });
-  // A body that just lost its marker (arm in the way, turned) keeps its name for a moment.
+  const known = new Map([...samples].filter(([key]) => key === 'nobody' || player(key)));
+  identify(tracked.map(t => t.look), known).forEach((id, i) => {
+    if (id !== undefined) Object.assign(tracked[i], { id, seen: now });
+  });
+  // A body that stops matching (turned, arm across the shirt) keeps its name for a moment.
   for (const t of tracked) {
     if (t.id !== undefined) continue;
     const prev = old.find(o => o.id !== undefined && now - o.seen < KEEP && Math.hypot(o.x - t.x, o.y - t.y) < o.width * .6
       && !tracked.some(u => u.id === o.id));
     if (prev) { t.id = prev.id; t.seen = prev.seen; }
   }
-  return { markers, w, h };
+  return { w, h };
 }
 
 (function loop() {
-  if (state.phase === 'live' || state.phase === 'countdown') {
+  if (scanning) scan();
+  else if (state.phase === 'live' || state.phase === 'countdown') {
     scan();
     const target = tracked.find(t => enemy(t.id));
     if (target && fighting()) sfx.track(Math.max(-1, Math.min(1, target.x / video.videoWidth * 2 - 1)));
@@ -245,7 +284,7 @@ function shoot() {
   if (mine.reloading || !mine.ammo) return sfx.empty();
   lastShot = performance.now();
   sfx.gun(); animate($('gun'), 'kick');
-  const { markers, w, h } = scan();
+  const { w, h } = scan();
   const aim = { x: w / 2, y: h / 2 };
   let target = null, zone = null;
   for (const t of tracked) {
@@ -253,9 +292,6 @@ function shoot() {
     const z = hitTest(aim, [t.pose], w, h);
     if (z) { target = t.id; zone = z; break; }
   }
-  // Aiming right at a marker counts even when the body is too close to be tracked.
-  const direct = !target && markers.find(m => enemy(m.player.id) && Math.hypot(m.x - aim.x, m.y - aim.y) < m.r);
-  if (direct) { target = direct.player.id; zone = 'body'; }
   shots.push({ hit: !!target, at: lastShot });
   if (!target) navigator.vibrate?.(20);
   send({ t: 'fire', target, zone });
@@ -265,11 +301,11 @@ $('reload').onclick = () => send({ t: 'reload' });
 
 // Which identified enemies are caught in the blast? Grenades need them near the centre, TNT anywhere on screen.
 function caught(kind) {
-  const { markers } = scan();
+  scan();
   if (!video.videoWidth) return [];
   const { s, ox, oy } = fit();
   const W = canvas.clientWidth, H = canvas.clientHeight;
-  return [...tracked.filter(t => t.id !== undefined), ...markers.map(m => ({ id: m.player.id, x: m.x, y: m.y }))]
+  return tracked
     .filter(t => {
       const x = ox + t.x*s, y = oy + t.y*s;
       return enemy(t.id) && x >= 0 && y >= 0 && x <= W && y <= H
@@ -312,7 +348,7 @@ $('tnt').onclick = () => throwBomb('tnt');
   g.font = 'bold 15px system-ui'; g.textAlign = 'center';
   for (const t of tracked) {
     const p = player(t.id);
-    const label = p ? p.name : 'no marker';
+    const label = p ? p.name : 'not a player';
     const w = g.measureText(label).width + 14, lx = ox + t.x*s, ly = oy + (t.y - t.width)*s;
     g.fillStyle = !p ? '#555c' : p.team === 'red' ? '#d1203c' : '#1670c4';
     g.fillRect(lx - w/2, ly - 12, w, 22);

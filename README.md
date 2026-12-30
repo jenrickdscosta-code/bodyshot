@@ -25,10 +25,11 @@ so game updates arrive without reinstalling. Rebuild with `android/build.sh`.
     npm test
     npm start          # http://localhost:8000
 
-Up to 8 players in two teams, joined by a 6-digit code. Print `markers.html`; each player
-wears their own marker on their chest. Body tracking (MediaPipe) finds people, the marker says
-who they are, and the server owns health, ammo, teams and match status. The server cannot see
-the cameras, so a modified phone could still cheat.
+Up to 8 players in two teams, joined by a 6-digit code. No markers or selfies: before the match
+each phone scans its opponents, and remembers the colours of their clothes (kept on that phone).
+Players in similar colours can be confused; "Not playing" teaches it to ignore bystanders.
+The server owns health, ammo, teams and match status. It cannot see the cameras, so a modified
+phone could still cheat.
 
 To host: deploy this repo as a Node web service (see `render.yaml`). If the pages stay on
 GitHub Pages, put the server's `wss://` address in `config.js`.

@@ -11,6 +11,7 @@ function setup(names = ['Ann', 'Bo']) {
 }
 async function live(names) {
   const s = setup(names);
+  for (const id of s.ids) s.room.handle(id, { t: 'ready', ready: true });
   s.room.handle(s.ids[0], { t: 'start' });
   await new Promise(r => setTimeout(r, 5));
   return s;
@@ -18,10 +19,10 @@ async function live(names) {
 
 test('codes are 6 digits', () => assert.match(newCode(new Map()), /^\d{6}$/));
 
-test('players get different markers, teams and names', () => {
+test('players get different teams and names', () => {
   const s = setup(['Sam', 'Sam', 'Jo']);
-  assert.deepEqual([0, 1, 2].map(i => [s.player(i).marker, s.player(i).team, s.player(i).name]),
-    [[0, 'red', 'Sam'], [1, 'blue', 'Sam 2'], [2, 'red', 'Jo']]);
+  assert.deepEqual([0, 1, 2].map(i => [s.player(i).team, s.player(i).name]),
+    [['red', 'Sam'], ['blue', 'Sam 2'], ['red', 'Jo']]);
 });
 
 test('only the host can start, and both teams need a player', () => {
@@ -31,6 +32,14 @@ test('only the host can start, and both teams need a player', () => {
   s.room.handle(s.ids[1], { t: 'team', team: 'red' });
   s.room.handle(s.ids[0], { t: 'start' });
   assert.equal(s.room.phase, 'lobby');
+});
+
+test('nobody starts until every phone has scanned', () => {
+  const s = setup();
+  s.room.handle(s.ids[0], { t: 'ready', ready: true });
+  s.room.handle(s.ids[0], { t: 'start' });
+  assert.equal(s.room.phase, 'lobby');
+  assert.match(s.inbox[0].at(-1).message, /Bo/);
 });
 
 test('server applies damage and ignores teammates, fast fire and fake zones', async () => {

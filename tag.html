@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>BODYSHOT: Laser Tag</title>
 <link rel="stylesheet" href="style.css">
-<script src="vendor/cv.js"></script>
-<script src="vendor/aruco.js"></script>
 </head>
 <body>
 <dialog id="popup">
@@ -29,9 +27,8 @@
     <b id="roomCode"></b>
     <div id="roster"></div>
     <button id="swap" class="ghost">Switch team</button>
-    <div id="myMarker"></div>
-    <p>You are <b id="markerName"></b>. Stick that printed marker flat on your chest.</p>
-    <a href="markers.html" target="_blank">Print the markers</a>
+    <button id="openScan">📷 Scan your opponents</button>
+    <p class="fine">Point at each opponent once, in the clothes they'll play in.</p>
     <button id="start">Start match</button>
     <button class="leave ghost">Leave</button>
   </div>
@@ -68,6 +65,11 @@
       <button id="reload" class="ghost">⟳ <span id="ammo">6</span></button>
     </div>
     <button id="fire">FIRE</button>
+  </div>
+  <div id="scan">
+    <p id="scanHelp">Aim at a whole person, then tap who it is. Scan front and back.</p>
+    <div id="scanButtons"></div>
+    <button id="scanDone">Done</button>
   </div>
   <button id="again" hidden>Play again</button>
 </section>

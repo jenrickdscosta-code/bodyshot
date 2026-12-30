@@ -7,7 +7,7 @@ import { Room, newCode } from './game.js';
 const ROOT = new URL('../', import.meta.url);
 // Only these files are served, so nothing else in the folder can leak.
 const FILES = ['index.html', 'style.css', 'app.js', 'sound.js', 'hit.js', 'tag.html', 'tag.js', 'config.js',
-  'markers.html', 'markers.js', 'vendor/cv.js', 'vendor/aruco.js'];
+  'identify.js'];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
 
 const http = createServer(async (req, res) => {
