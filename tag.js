@@ -79,7 +79,11 @@ $('join').onclick = () => {
   enter({ t: 'join', code });
 };
 $('swap').onclick = () => send({ t: 'team', team: self().team === 'red' ? 'blue' : 'red' });
-$('start').onclick = () => send({ t: 'start' });
+$('start').onclick = () => {
+  if (!opponents().length) return status('Each team needs at least one player.');
+  if (!opponents().every(p => samples.has(p.id))) return status('Scan your opponents first.');
+  send({ t: 'start' });
+};
 $('again').onclick = () => send({ t: 'again' });
 for (const b of document.querySelectorAll('.leave')) b.onclick = () => location.reload();
 
